@@ -435,25 +435,31 @@ def connect_db():
     if is_pg():
         pg = st.secrets["postgres"]
         return psycopg2.connect(
-            host=pg["host"],
+            host=str(pg["host"]).strip(),
             port=int(pg.get("port", 5432)),
-            dbname=pg.get("dbname", "postgres"),
-            user=pg["user"],
-            password=pg["password"],
+            dbname=str(pg.get("dbname", "postgres")).strip(),
+            user=str(pg["user"]).strip(),
+            password=str(pg["password"]).strip(),
             sslmode="require",
+            connect_timeout=5,
         )
     if not HAS_PYODBC:
-        raise RuntimeError("أضف إعدادات [postgres] في Secrets للاتصال بقاعدة البيانات السحابية.")
+        raise RuntimeError("إعدادات [postgres] غير موجودة في Secrets.")
     return pyodbc.connect(
         "Driver={ODBC Driver 17 for SQL Server};"
         r"Server=DESKTOP-M8GPG6A\SQLEXPRESS;"
         "Database=SQLTeaching2005;"
         "Trusted_Connection=yes;"
         "Encrypt=yes;"
-        "TrustServerCertificate=yes;"
+        "TrustServerCertificate=yes;",
+        timeout=3,
     )
 
 
+@st.cache_resource(show_spinner=False)
+def init_db_once():
+    ensure_schema_columns()
+    return True
 def read_df(query: str, params: list | None = None) -> pd.DataFrame:
     conn = connect_db()
     try:
