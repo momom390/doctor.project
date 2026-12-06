@@ -1,5 +1,5 @@
 streamlit
 pandas
-pyodbc
+psycopg2-binary
 python-barcode
-pillow
+Pillow
